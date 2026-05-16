@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureVault — File & Text Protection System</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0f;
+    --panel: #0a1520;
+    --border: #0f3d5e;
+    --accent: #00d4ff;
+    --accent2: #00ff88;
+    --accent3: #ff4060;
+    --text: #c8e8f8;
+    --muted: #4a7a9b;
+    --glow: 0 0 20px rgba(0,212,255,0.4);
+    --glow2: 0 0 20px rgba(0,255,136,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 32px 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,212,255,0.05) 0%, transparent 100%);
+  }
+  header .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(22px, 5vw, 40px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-shadow: var(--glow);
+    animation: flicker 4s infinite;
+  }
+  header .sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 6px;
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+  .status-bar {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .status-item {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+    animation: pulse 2s infinite;
+  }
+
+  /* ===== LAYOUT ===== */
+  .app {
+    position: relative;
+    z-index: 5;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 16px 60px;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; animation: fadeIn 0.3s ease; }
+  .screen.active { display: block; }
+
+  /* ===== PANELS ===== */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 32px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-title::before {
+    content: '▸';
+    color: var(--accent2);
+  }
+
+  /* ===== FORMS ===== */
+  .form-group { margin-bottom: 18px; }
+  label {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  input[type="text"], input[type="password"], input[type="email"],
+  select, textarea {
+    width: 100%;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), inset 0 0 20px rgba(0,212,255,0.05);
+  }
+  textarea { resize: vertical; min-height: 100px; }
+  select option { background: #0a1520; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.05);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn:hover::after { opacity: 1; }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 0 30px rgba(0,212,255,0.6); }
+  .btn-success {
+    background: var(--accent2);
+    color: #000;
+    box-shadow: 0 0 20px rgba(0,255,136,0.3);
+  }
+  .btn-danger {
+    background: var(--accent3);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(255,64,96,0.3);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .btn-ghost:hover { background: rgba(0,212,255,0.1); }
+  .btn-sm { padding: 8px 16px; font-size: 9px; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  /* ===== MENU GRID ===== */
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .menu-card {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 20px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+  }
+  .menu-card:hover {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+    transform: translateY(-2px);
+    box-shadow: var(--glow);
+  }
+  .menu-card .icon { font-size: 24px; margin-bottom: 10px; display: block; }
+  .menu-card .title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .menu-card .desc { font-size: 13px; color: var(--muted); }
+
+  /* ===== ALERTS ===== */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 3px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    margin-bottom: 16px;
+    display: none;
+    animation: slideIn 0.3s ease;
+  }
+  .alert.show { display: block; }
+  .alert-success { background: rgba(0,255,136,0.1); border: 1px solid var(--accent2); color: var(--accent2); }
+  .alert-error { background: rgba(255,64,96,0.1); border: 1px solid var(--accent3); color: var(--accent3); }
+  .alert-info { background: rgba(0,212,255,0.1); border: 1px solid var(--accent); color: var(--accent); }
+
+  /* ===== PASSWORD STRENGTH ===== */
+  .strength-bar {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .strength-seg {
+    height: 4px;
+    flex: 1;
+    background: var(--border);
+    border-radius: 2px;
+    transition: background 0.3s;
+  }
+  .strength-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    margin-top: 6px;
+    text-align: right;
+  }
+  .hints { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--accent3); margin-top: 8px; }
+  .hints span { display: block; }
+
+  /* ===== RESULT BOX ===== */
+  .result-box {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--accent2);
+    border-radius: 3px;
+    padding: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--accent2);
+    word-break: break-all;
+    line-height: 1.8;
+    margin-top: 16px;
+    display: none;
+    position: relative;
+  }
+  .result-box.show { display: block; }
+  .copy-btn {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: transparent;
+    border: 1px solid var(--muted);
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ===== TABLE ===== */
+  .data-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  .data-table th {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .data-table td {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(15,61,94,0.5);
+  }
+  .data-table tr:hover td { background: rgba(0,212,255,0.03); }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 2px;
+    font-family: 'Orbitron', monospace;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .badge-admin { background: rgba(255,64,96,0.2); color: var(--accent3); border: 1px solid var(--accent3); }
+  .badge-user { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid var(--accent); }
+  .badge-locked { background: rgba(255,64,96,0.15); color: var(--accent3); }
+
+  /* ===== NAV BREADCRUMB ===== */
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .nav-bar a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .nav-bar a:hover { text-shadow: var(--glow); }
+  .nav-sep { color: var(--border); }
+
+  /* ===== PROFILE CARD ===== */
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .profile-item label { margin-bottom: 4px; }
+  .profile-val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    padding: 10px 16px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+  }
+
+  /* ===== SECTION DIVIDER ===== */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row .btn { flex: 1; min-width: 120px; }
+
+  /* ===== ATTEMPTS ===== */
+  .attempt-dots { display: flex; gap: 8px; margin-bottom: 16px; }
+  .attempt-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+    transition: all 0.3s;
+  }
+  .attempt-dot.used { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 32px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: var(--glow), 0 0 60px rgba(0,0,0,0.8);
+    animation: fadeIn 0.3s ease;
+  }
+  .modal-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+  .modal-actions { display: flex; gap: 12px; margin-top: 20px; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes slideIn { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+  @keyframes flicker { 0%,95%,100% { opacity:1; } 96%,98% { opacity:0.8; } 97%,99% { opacity:0.95; } }
+  @keyframes scanline {
+    0% { transform:translateY(-100%); }
+    100% { transform:translateY(100vh); }
+  }
+  /* Scan line effect */
+  body::after {
+    content:'';
+    position:fixed;
+    left:0; right:0;
+    height:2px;
+    background:rgba(0,212,255,0.04);
+    pointer-events:none;
+    z-index:999;
+    animation: scanline 6s linear infinite;
+  }
+  @media (max-width: 600px) {
+    .panel { padding: 20px 16px; }
+    .profile-grid { grid-template-columns: 1fr; }
+    .menu-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⬡ SECUREVAULT</div>
+  <div class="sub">File &amp; Text Protection System — Muhammad Farhan — CSC103</div>
+  <div class="status-bar">
+    <div class="status-item"><div class="status-dot"></div> SYSTEM ONLINE</div>
+    <div class="status-item" id="hdr-user" style="display:none"><div class="status-dot"></div> <span id="hdr-username">—</span></div>
+    <div class="status-item" id="hdr-role-badge" style="display:none">ROLE: <span id="hdr-role">—</span></div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ======= MAIN MENU SCREEN ======= -->
+  <div class="screen active" id="screen-main">
+    <div class="panel">
+      <div class="panel-title">Main Menu</div>
+      <div id="alert-main" class="alert"></div>
+      <div class="menu-grid">
+        <button class="menu-card" onclick="showScreen('screen-register')">
+          <span class="icon">👤</span>
+          <div class="title">Register</div>
+          <div class="desc">Create a new account</div>
+        </button>
+        <button class="menu-card" onclick="showScreen('screen-login')">
+          <span class="icon">🔐</span>
+          <div class="title">Login</div>
+          <div class="desc">Access your vault</div>
+        </button>
+        <button class="menu-card" onclick="showScreen('screen-forgot')">
+          <span class="icon">🔑</span>
+          <div class="title">Forgot Password</div>
+          <div class="desc">Reset via security Q&amp;A</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= REGISTER SCREEN ======= -->
+  <div class="screen" id="screen-register">
+    <div class="nav-bar">
+      <a onclick="showScreen('screen-main')">Main Menu</a>
+      <span class="nav-sep">›</span> Register
+    </div>
+    <div class="panel">
+      <div class="panel-title">User Registration</div>
+      <div id="alert-register" class="alert"></div>
+
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="Enter username" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="Enter email">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Enter strong password" oninput="checkStrength(this.value, 'reg')">
+        <div class="strength-bar">
+          <div class="strength-seg" id="reg-s1"></div>
+          <div class="strength-seg" id="reg-s2"></div>
+          <div class="strength-seg" id="reg-s3"></div>
+          <div class="strength-seg" id="reg-s4"></div>
+          <div class="strength-seg" id="reg-s5"></div>
+          <div class="strength-seg" id="reg-s6"></div>
+        </div>
+        <div class="strength-label" id="reg-slabel" style="color:var(--muted)">—</div>
+        <div class="hints" id="reg-hints"></div>
+      </div>
+      <div class="form-group">
+        <label>Security Question</label>
+        <select id="reg-secq">
+          <option value="What is your pet's name?">What is your pet's name?</option>
+          <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+          <option value="What was the name of your first school?">What was the name of your first school?</option>
+          <option value="What is your favorite color?">What is your favorite color?</option>
+          <option value="What is your childhood nickname?">What is your childhood nickname?</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Security Answer</label>
+        <input type="text" id="reg-seca" placeholder="Your answer (case-insensitive)" autocomplete="off">
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="register()">Register →</button>
+        <button class="btn btn-ghost" onclick="showScreen('screen-main')">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= LOGIN SCREEN ======= -->
+  <div class="screen" id="screen-login">
+    <div class="nav-bar">
+      <a onclick="showScreen('screen-main')">Main Menu</a>
+      <span class="nav-sep">›</span> Login
+    </div>
+    <div class="panel">
+      <div class="panel-title">System Login</div>
+      <div id="alert-login" class="alert"></div>
+      <div class="attempt-dots" id="attempt-dots">
+        <div class="attempt-dot" id="dot0"></div>
+        <div class="attempt-dot" id="dot1"></div>
+        <div class="attempt-dot" id="dot2"></div>
+        <span style="font-family:monospace;font-size:11px;color:var(--muted);margin-left:4px">ATTEMPTS REMAINING</span>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="Enter username" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')login()">
+      </div>
+      <div class="row">
+        <button class="btn btn-primary btn-full" onclick="login()">Login →</button>
+      </div>
+      <hr class="divider">
+      <div style="text-align:center">
+        <a onclick="showScreen('screen-forgot')" style="font-family:monospace;font-size:12px;color:var(--muted);cursor:pointer">
+          Forgot password?
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= FORGOT PASSWORD ======= -->
+  <div class="screen" id="screen-forgot">
+    <div class="nav-bar">
+      <a onclick="showScreen('screen-main')">Main Menu</a>
+      <span class="nav-sep">›</span> Reset Password
+    </div>
+    <div class="panel">
+      <div class="panel-title">Forgot Password</div>
+      <div id="alert-forgot" class="alert"></div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="forgot-username" placeholder="Enter your username">
+      </div>
+      <div id="forgot-secq-box" style="display:none">
+        <div class="form-group">
+          <label>Security Question</label>
+          <div class="profile-val" id="forgot-secq-label">—</div>
+        </div>
+        <div class="form-group">
+          <label>Your Answer</label>
+          <input type="text" id="forgot-seca" placeholder="Enter your answer">
+        </div>
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" id="forgot-newpass" placeholder="Enter new password" oninput="checkStrength(this.value, 'fp')">
+          <div class="strength-bar">
+            <div class="strength-seg" id="fp-s1"></div>
+            <div class="strength-seg" id="fp-s2"></div>
+            <div class="strength-seg" id="fp-s3"></div>
+            <div class="strength-seg" id="fp-s4"></div>
+            <div class="strength-seg" id="fp-s5"></div>
+            <div class="strength-seg" id="fp-s6"></div>
+          </div>
+          <div class="strength-label" id="fp-slabel" style="color:var(--muted)">—</div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" id="forgot-btn1" onclick="findUser()">Find Account →</button>
+        <button class="btn btn-success" id="forgot-btn2" onclick="resetPassword()" style="display:none">Reset Password →</button>
+        <button class="btn btn-ghost" onclick="showScreen('screen-main')">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= USER MENU ======= -->
+  <div class="screen" id="screen-user">
+    <div class="nav-bar">
+      <span style="color:var(--accent2)">▸</span> User Dashboard — <span id="um-username" style="color:var(--accent)">—</span>
+      <span style="margin-left:auto">
+        <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+      </span>
+    </div>
+    <div class="panel">
+      <div class="panel-title">User Menu</div>
+      <div class="menu-grid">
+        <button class="menu-card" onclick="showSubScreen('screen-encrypt')">
+          <span class="icon">🔒</span>
+          <div class="title">Encrypt Text</div>
+          <div class="desc">Encode your messages</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-decrypt')">
+          <span class="icon">🔓</span>
+          <div class="title">Decrypt Text</div>
+          <div class="desc">Decode encrypted text</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-lockfile')">
+          <span class="icon">📁</span>
+          <div class="title">Lock a File</div>
+          <div class="desc">Password-protect a file</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-unlockfile')">
+          <span class="icon">📂</span>
+          <div class="title">Unlock a File</div>
+          <div class="desc">Access locked files</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-history')">
+          <span class="icon">📋</span>
+          <div class="title">My History</div>
+          <div class="desc">View your activity log</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-changepass')">
+          <span class="icon">🔧</span>
+          <div class="title">Change Password</div>
+          <div class="desc">Update your credentials</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-profile')">
+          <span class="icon">👤</span>
+          <div class="title">My Profile</div>
+          <div class="desc">View account details</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= ADMIN MENU ======= -->
+  <div class="screen" id="screen-admin">
+    <div class="nav-bar">
+      <span style="color:var(--accent3)">⬡</span> Admin Panel — <span id="am-username" style="color:var(--accent3)">—</span>
+      <span style="margin-left:auto">
+        <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+      </span>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Admin Controls</div>
+      <div class="menu-grid">
+        <button class="menu-card" onclick="showSubScreen('screen-allusers')">
+          <span class="icon">👥</span>
+          <div class="title">All Users</div>
+          <div class="desc">View all registered users</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-deleteuser')">
+          <span class="icon">🗑️</span>
+          <div class="title">Delete User</div>
+          <div class="desc">Remove a user account</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-allhistory')">
+          <span class="icon">📊</span>
+          <div class="title">All History</div>
+          <div class="desc">System-wide activity log</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-alllockedfiles')">
+          <span class="icon">🗄️</span>
+          <div class="title">All Locked Files</div>
+          <div class="desc">View all protected files</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-encrypt')">
+          <span class="icon">🔒</span>
+          <div class="title">Encrypt / Decrypt</div>
+          <div class="desc">Text encryption tools</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-profile')">
+          <span class="icon">👤</span>
+          <div class="title">My Profile</div>
+          <div class="desc">View account details</div>
+        </button>
+        <button class="menu-card" onclick="showSubScreen('screen-changepass')">
+          <span class="icon">🔧</span>
+          <div class="title">Change Password</div>
+          <div class="desc">Update admin password</div>
+        </button>
+        <button class="menu-card" onclick="clearAllHistory()">
+          <span class="icon">🗑️</span>
+          <div class="title">Clear History</div>
+          <div class="desc">Wipe all activity logs</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= ENCRYPT ======= -->
+  <div class="screen" id="screen-encrypt">
+    <div class="nav-bar" id="enc-nav"></div>
+    <div class="panel">
+      <div class="panel-title">Encrypt Text</div>
+      <div class="form-group">
+        <label>Encryption Method</label>
+        <select id="enc-method">
+          <option value="caesar">Caesar Cipher (Shift)</option>
+          <option value="reverse">Reverse Cipher</option>
+          <option value="ascii">ASCII Shift Cipher</option>
+          <option value="xor">XOR Cipher</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Shift Key (for Caesar / ASCII / XOR)</label>
+        <input type="text" id="enc-key" value="3" placeholder="Enter shift key (number)">
+      </div>
+      <div class="form-group">
+        <label>Text to Encrypt</label>
+        <textarea id="enc-input" placeholder="Enter your text here..."></textarea>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="encryptText()">Encrypt →</button>
+        <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+      </div>
+      <div class="result-box" id="enc-result">
+        <button class="copy-btn" onclick="copyResult('enc-result-text')">Copy</button>
+        <div id="enc-result-label" style="font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:2px"></div>
+        <div id="enc-result-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= DECRYPT ======= -->
+  <div class="screen" id="screen-decrypt">
+    <div class="nav-bar" id="dec-nav"></div>
+    <div class="panel">
+      <div class="panel-title">Decrypt Text</div>
+      <div class="form-group">
+        <label>Decryption Method</label>
+        <select id="dec-method">
+          <option value="caesar">Caesar Cipher (Shift)</option>
+          <option value="reverse">Reverse Cipher</option>
+          <option value="ascii">ASCII Shift Cipher</option>
+          <option value="xor">XOR Cipher</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Shift Key (for Caesar / ASCII / XOR)</label>
+        <input type="text" id="dec-key" value="3" placeholder="Enter shift key (number)">
+      </div>
+      <div class="form-group">
+        <label>Text to Decrypt</label>
+        <textarea id="dec-input" placeholder="Paste encrypted text here..."></textarea>
+      </div>
+      <div class="row">
+        <button class="btn btn-success" onclick="decryptText()">Decrypt →</button>
+        <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+      </div>
+      <div class="result-box" id="dec-result">
+        <button class="copy-btn" onclick="copyResult('dec-result-text')">Copy</button>
+        <div id="dec-result-label" style="font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:2px"></div>
+        <div id="dec-result-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= LOCK FILE ======= -->
+  <div class="screen" id="screen-lockfile">
+    <div class="nav-bar" id="lf-nav"></div>
+    <div class="panel">
+      <div class="panel-title">Lock a File</div>
+      <div id="alert-lockfile" class="alert"></div>
+      <div class="form-group">
+        <label>File Name</label>
+        <input type="text" id="lf-name" placeholder="e.g. report.pdf, notes.txt">
+      </div>
+      <div class="form-group">
+        <label>Lock Password</label>
+        <input type="password" id="lf-pass" placeholder="Set a password for this file">
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="lockFile()">Lock File 🔒</button>
+        <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+      </div>
+    </div>
+    <div class="panel" id="lf-list-panel">
+      <div class="panel-title">My Locked Files</div>
+      <div id="lf-list"></div>
+    </div>
+  </div>
+
+  <!-- ======= UNLOCK FILE ======= -->
+  <div class="screen" id="screen-unlockfile">
+    <div class="nav-bar" id="ulf-nav"></div>
+    <div class="panel">
+      <div class="panel-title">Unlock a File</div>
+      <div id="alert-unlockfile" class="alert"></div>
+      <div class="form-group">
+        <label>File Name</label>
+        <input type="text" id="ulf-name" placeholder="Enter file name to unlock">
+      </div>
+      <div class="form-group">
+        <label>Lock Password</label>
+        <input type="password" id="ulf-pass" placeholder="Enter the file password">
+      </div>
+      <div class="row">
+        <button class="btn btn-success" onclick="unlockFile()">Unlock File 🔓</button>
+        <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= MY HISTORY ======= -->
+  <div class="screen" id="screen-history">
+    <div class="nav-bar" id="hist-nav"></div>
+    <div class="panel">
+      <div class="panel-title">My Activity History</div>
+      <div id="hist-content"></div>
+      <hr class="divider">
+      <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+    </div>
+  </div>
+
+  <!-- ======= ALL HISTORY (ADMIN) ======= -->
+  <div class="screen" id="screen-allhistory">
+    <div class="nav-bar" id="ahist-nav"></div>
+    <div class="panel">
+      <div class="panel-title">System History — All Users</div>
+      <div id="ahist-content"></div>
+      <hr class="divider">
+      <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+    </div>
+  </div>
+
+  <!-- ======= ALL USERS (ADMIN) ======= -->
+  <div class="screen" id="screen-allusers">
+    <div class="nav-bar" id="au-nav"></div>
+    <div class="panel">
+      <div class="panel-title">All Registered Users</div>
+      <div id="au-content"></div>
+      <hr class="divider">
+      <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+    </div>
+  </div>
+
+  <!-- ======= ALL LOCKED FILES (ADMIN) ======= -->
+  <div class="screen" id="screen-alllockedfiles">
+    <div class="nav-bar" id="alf-nav"></div>
+    <div class="panel">
+      <div class="panel-title">All Locked Files</div>
+      <div id="alf-content"></div>
+      <hr class="divider">
+      <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+    </div>
+  </div>
+
+  <!-- ======= DELETE USER (ADMIN) ======= -->
+  <div class="screen" id="screen-deleteuser">
+    <div class="nav-bar" id="du-nav"></div>
+    <div class="panel">
+      <div class="panel-title">Delete User</div>
+      <div id="alert-deleteuser" class="alert"></div>
+      <div class="form-group">
+        <label>Username to Delete</label>
+        <input type="text" id="du-username" placeholder="Enter username">
+      </div>
+      <div class="row">
+        <button class="btn btn-danger" onclick="deleteUser()">Delete User 🗑️</button>
+        <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= CHANGE PASSWORD ======= -->
+  <div class="screen" id="screen-changepass">
+    <div class="nav-bar" id="cp-nav"></div>
+    <div class="panel">
+      <div class="panel-title">Change Password</div>
+      <div id="alert-changepass" class="alert"></div>
+      <div class="form-group">
+        <label>Current Password</label>
+        <input type="password" id="cp-old" placeholder="Enter current password">
+      </div>
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" id="cp-new" placeholder="Enter new password" oninput="checkStrength(this.value,'cp')">
+        <div class="strength-bar">
+          <div class="strength-seg" id="cp-s1"></div>
+          <div class="strength-seg" id="cp-s2"></div>
+          <div class="strength-seg" id="cp-s3"></div>
+          <div class="strength-seg" id="cp-s4"></div>
+          <div class="strength-seg" id="cp-s5"></div>
+          <div class="strength-seg" id="cp-s6"></div>
+        </div>
+        <div class="strength-label" id="cp-slabel" style="color:var(--muted)">—</div>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="changePassword()">Update Password →</button>
+        <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= PROFILE ======= -->
+  <div class="screen" id="screen-profile">
+    <div class="nav-bar" id="prof-nav"></div>
+    <div class="panel">
+      <div class="panel-title">My Profile</div>
+      <div class="profile-grid">
+        <div class="profile-item">
+          <label>Username</label>
+          <div class="profile-val" id="prof-username">—</div>
+        </div>
+        <div class="profile-item">
+          <label>Email</label>
+          <div class="profile-val" id="prof-email">—</div>
+        </div>
+        <div class="profile-item">
+          <label>Role</label>
+          <div class="profile-val" id="prof-role">—</div>
+        </div>
+        <div class="profile-item">
+          <label>Security Question</label>
+          <div class="profile-val" id="prof-secq">—</div>
+        </div>
+        <div class="profile-item">
+          <label>Locked Files</label>
+          <div class="profile-val" id="prof-locked">—</div>
+        </div>
+        <div class="profile-item">
+          <label>Total Actions</label>
+          <div class="profile-val" id="prof-actions">—</div>
+        </div>
+      </div>
+      <hr class="divider">
+      <button class="btn btn-ghost" onclick="backToMenu()">← Back</button>
+    </div>
+  </div>
+
+</div><!-- end .app -->
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal">
+    <div class="modal-title" id="confirm-title">Confirm Action</div>
+    <div id="confirm-msg" style="font-family:monospace;font-size:13px;color:var(--muted);line-height:1.6"></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="confirmYes()">Yes, Proceed</button>
+      <button class="btn btn-ghost" onclick="confirmNo()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<footer>SECUREVAULT v1.0 &nbsp;|&nbsp; MUHAMMAD FARHAN &nbsp;|&nbsp; CSC103 &nbsp;|&nbsp; ALL DATA STORED LOCALLY</footer>
+
+<script>
+// ========== DATA STORE ==========
+let users = [];     // {username, password, email, secQ, secA, role}
+let history = [];   // {user, action, time}
+let locked = [];    // {filename, lockedBy, password}
+let loggedIn = -1;
+let loginAttempts = 0;
+const MAX_TRIES = 3;
+
+// ========== INIT ==========
+function init() {
+  const u = localStorage.getItem('sv_users');
+  const h = localStorage.getItem('sv_history');
+  const l = localStorage.getItem('sv_locked');
+  if (u) users = JSON.parse(u);
+  if (h) history = JSON.parse(h);
+  if (l) locked = JSON.parse(l);
+
+  // Default admin
+  if (users.length === 0) {
+    users.push({ username:'admin', password:'Admin@123', email:'admin@secure.com',
+      secQ:"What is your pet's name?", secA:'admin', role:'admin' });
+    saveAll();
+  }
+}
+function saveAll() {
+  localStorage.setItem('sv_users', JSON.stringify(users));
+  localStorage.setItem('sv_history', JSON.stringify(history));
+  localStorage.setItem('sv_locked', JSON.stringify(locked));
+}
+function addHistory(user, action) {
+  const now = new Date();
+  const ts = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString();
+  history.push({ user, action, time: ts });
+  saveAll();
+}
+function timestamp() { return new Date().toLocaleString(); }
+
+// ========== SCREEN NAVIGATION ==========
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function showSubScreen(id) {
+  // Setup nav for sub-screens
+  const role = loggedIn >= 0 ? users[loggedIn].role : 'user';
+  const homeScreen = role === 'admin' ? 'screen-admin' : 'screen-user';
+  const homeLabel = role === 'admin' ? 'Admin Panel' : 'User Menu';
+
+  // Set nav breadcrumbs
+  const navMap = {
+    'screen-encrypt': 'enc-nav', 'screen-decrypt': 'dec-nav',
+    'screen-lockfile': 'lf-nav', 'screen-unlockfile': 'ulf-nav',
+    'screen-history': 'hist-nav', 'screen-allhistory': 'ahist-nav',
+    'screen-allusers': 'au-nav', 'screen-alllockedfiles': 'alf-nav',
+    'screen-deleteuser': 'du-nav', 'screen-changepass': 'cp-nav',
+    'screen-profile': 'prof-nav',
+  };
+  const navId = navMap[id];
+  if (navId) {
+    const titles = {
+      'screen-encrypt':'Encrypt Text','screen-decrypt':'Decrypt Text',
+      'screen-lockfile':'Lock File','screen-unlockfile':'Unlock File',
+      'screen-history':'My History','screen-allhistory':'All History',
+      'screen-allusers':'All Users','screen-alllockedfiles':'Locked Files',
+      'screen-deleteuser':'Delete User','screen-changepass':'Change Password',
+      'screen-profile':'Profile',
+    };
+    document.getElementById(navId).innerHTML =
+      `<a onclick="backToMenu()">${homeLabel}</a><span class="nav-sep">›</span>${titles[id]||''}`;
+  }
+
+  // Prep screen content
+  if (id === 'screen-history') renderMyHistory();
+  if (id === 'screen-allhistory') renderAllHistory();
+  if (id === 'screen-allusers') renderAllUsers();
+  if (id === 'screen-alllockedfiles') renderAllLockedFiles();
+  if (id === 'screen-lockfile') renderMyLockedFiles();
+  if (id === 'screen-profile') renderProfile();
+
+  showScreen(id);
+}
+function backToMenu() {
+  if (loggedIn < 0) { showScreen('screen-main'); return; }
+  const role = users[loggedIn].role;
+  showScreen(role === 'admin' ? 'screen-admin' : 'screen-user');
+}
+
+// ========== HEADER ==========
+function updateHeader() {
+  if (loggedIn >= 0) {
+    const u = users[loggedIn];
+    document.getElementById('hdr-user').style.display = 'flex';
+    document.getElementById('hdr-username').textContent = u.username;
+    document.getElementById('hdr-role-badge').style.display = 'flex';
+    document.getElementById('hdr-role').textContent = u.role.toUpperCase();
+  } else {
+    document.getElementById('hdr-user').style.display = 'none';
+    document.getElementById('hdr-role-badge').style.display = 'none';
+  }
+}
+
+// ========== ALERT HELPER ==========
+function showAlert(id, type, msg) {
+  const el = document.getElementById(id);
+  el.className = `alert alert-${type} show`;
+  el.textContent = msg;
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+// ========== PASSWORD STRENGTH ==========
+function checkStrength(pass, prefix) {
+  let score = 0;
+  const hasUpper   = /[A-Z]/.test(pass);
+  const hasLower   = /[a-z]/.test(pass);
+  const hasDigit   = /[0-9]/.test(pass);
+  const hasSpecial = /[!@#$%^&*]/.test(pass);
+
+  if (pass.length >= 8)  score++;
+  if (pass.length >= 12) score++;
+  if (hasUpper)   score++;
+  if (hasLower)   score++;
+  if (hasDigit)   score++;
+  if (hasSpecial) score++;
+
+  const colors = ['#ff4060','#ff4060','#ff8c00','#ffc800','#7ed321','#00ff88'];
+  const labels = ['VERY WEAK','VERY WEAK','WEAK','MEDIUM','STRONG','VERY STRONG'];
+
+  for (let i = 1; i <= 6; i++) {
+    const seg = document.getElementById(`${prefix}-s${i}`);
+    seg.style.background = i <= score ? colors[score-1] : 'var(--border)';
+  }
+  const lbl = document.getElementById(`${prefix}-slabel`);
+  lbl.textContent = score > 0 ? labels[score-1] : '—';
+  lbl.style.color = score > 0 ? colors[score-1] : 'var(--muted)';
+
+  const hintsEl = document.getElementById(`${prefix}-hints`);
+  if (hintsEl) {
+    let h = '';
+    if (!hasUpper) h += '<span>⚠ Add uppercase letter</span>';
+    if (!hasLower) h += '<span>⚠ Add lowercase letter</span>';
+    if (!hasDigit) h += '<span>⚠ Add a digit</span>';
+    if (!hasSpecial) h += '<span>⚠ Add special char (!@#$%^&*)</span>';
+    if (pass.length < 8) h += '<span>⚠ Minimum 8 characters</span>';
+    hintsEl.innerHTML = h;
+  }
+  return score;
+}
+function isValidPassword(pass) {
+  return pass.length >= 8 &&
+    /[A-Z]/.test(pass) && /[a-z]/.test(pass) &&
+    /[0-9]/.test(pass) && /[!@#$%^&*]/.test(pass);
+}
+
+// ========== REGISTER ==========
+function register() {
+  const username = document.getElementById('reg-username').value.trim();
+  const email    = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value.trim();
+  const secQ     = document.getElementById('reg-secq').value;
+  const secA     = document.getElementById('reg-seca').value.trim().toLowerCase();
+
+  if (!username) { showAlert('alert-register','error','Username cannot be empty!'); return; }
+  if (users.find(u => u.username.toLowerCase() === username.toLowerCase())) {
+    showAlert('alert-register','error','Username already exists! Choose another.'); return;
+  }
+  if (!email) { showAlert('alert-register','error','Email cannot be empty!'); return; }
+  if (!isValidPassword(password)) {
+    showAlert('alert-register','error','Password is too weak! Follow the strength rules.'); return;
+  }
+  if (!secA) { showAlert('alert-register','error','Security answer cannot be empty!'); return; }
+
+  users.push({ username, password, email, secQ, secA, role:'user' });
+  addHistory(username, 'Registered new account');
+  showAlert('alert-register','success',`Registration successful! Welcome, ${username}!`);
+  setTimeout(() => showScreen('screen-login'), 1500);
+}
+
+// ========== LOGIN ==========
+function login() {
+  if (loginAttempts >= MAX_TRIES) {
+    showAlert('alert-login','error','Account locked! Too many failed attempts. Use Forgot Password.');
+    return;
+  }
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  const idx = users.findIndex(u => u.username === username && u.password === password);
+
+  if (idx >= 0) {
+    loggedIn = idx;
+    loginAttempts = 0;
+    updateAttemptDots();
+    addHistory(username, 'Logged in');
+    updateHeader();
+
+    document.getElementById('um-username').textContent = username;
+    document.getElementById('am-username').textContent = username;
+
+    if (users[idx].role === 'admin') {
+      showScreen('screen-admin');
+    } else {
+      showScreen('screen-user');
+    }
+    document.getElementById('login-username').value = '';
+    document.getElementById('login-password').value = '';
+  } else {
+    loginAttempts++;
+    updateAttemptDots();
+    const rem = MAX_TRIES - loginAttempts;
+    if (rem <= 0) {
+      showAlert('alert-login','error','Account locked! Too many failed attempts.');
+      addHistory(username||'unknown', 'Account locked - too many failed attempts');
+    } else {
+      showAlert('alert-login','error',`Wrong username or password! ${rem} attempt(s) remaining.`);
+    }
+  }
+}
+function updateAttemptDots() {
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const dot = document.getElementById(`dot${i}`);
+    dot.className = 'attempt-dot' + (i < loginAttempts ? ' used' : '');
+  }
+}
+
+// ========== LOGOUT ==========
+function logout() {
+  if (loggedIn >= 0) addHistory(users[loggedIn].username, 'Logged out');
+  loggedIn = -1;
+  loginAttempts = 0;
+  updateAttemptDots();
+  updateHeader();
+  showScreen('screen-main');
+}
+
+// ========== FORGOT PASSWORD ==========
+function findUser() {
+  const username = document.getElementById('forgot-username').value.trim();
+  const idx = users.findIndex(u => u.username === username);
+  if (idx < 0) { showAlert('alert-forgot','error','Username not found!'); return; }
+
+  document.getElementById('forgot-secq-label').textContent = users[idx].secQ;
+  document.getElementById('forgot-secq-box').style.display = 'block';
+  document.getElementById('forgot-btn1').style.display = 'none';
+  document.getElementById('forgot-btn2').style.display = 'inline-flex';
+}
+function resetPassword() {
+  const username = document.getElementById('forgot-username').value.trim();
+  const answer   = document.getElementById('forgot-seca').value.trim().toLowerCase();
+  const newPass  = document.getElementById('forgot-newpass').value.trim();
+  const idx = users.findIndex(u => u.username === username);
+
+  if (idx < 0) { showAlert('alert-forgot','error','User not found!'); return; }
+  if (answer !== users[idx].secA) {
+    showAlert('alert-forgot','error','Wrong answer!');
+    addHistory(username, 'Failed password reset attempt');
+    return;
+  }
+  if (!isValidPassword(newPass)) {
+    showAlert('alert-forgot','error','New password too weak!'); return;
+  }
+  users[idx].password = newPass;
+  saveAll();
+  addHistory(username, 'Password reset successfully');
+  showAlert('alert-forgot','success','Password reset! You can now login.');
+  setTimeout(() => {
+    document.getElementById('forgot-secq-box').style.display = 'none';
+    document.getElementById('forgot-btn1').style.display = 'inline-flex';
+    document.getElementById('forgot-btn2').style.display = 'none';
+    document.getElementById('forgot-username').value = '';
+    showScreen('screen-login');
+  }, 1500);
+}
+
+// ========== ENCRYPTION ==========
+function caesarEncrypt(text, shift) {
+  shift = parseInt(shift) || 3;
+  return text.split('').map(c => {
+    if (/[a-z]/.test(c)) return String.fromCharCode(((c.charCodeAt(0)-97+shift)%26)+97);
+    if (/[A-Z]/.test(c)) return String.fromCharCode(((c.charCodeAt(0)-65+shift)%26)+65);
+    return c;
+  }).join('');
+}
+function caesarDecrypt(text, shift) {
+  shift = parseInt(shift) || 3;
+  return caesarEncrypt(text, 26 - (shift % 26));
+}
+function reverseEncrypt(text) { return text.split('').reverse().join(''); }
+function asciiEncrypt(text, shift) {
+  shift = parseInt(shift) || 3;
+  return text.split('').map(c => String.fromCharCode(c.charCodeAt(0)+shift)).join('');
+}
+function asciiDecrypt(text, shift) {
+  shift = parseInt(shift) || 3;
+  return text.split('').map(c => String.fromCharCode(c.charCodeAt(0)-shift)).join('');
+}
+function xorEncrypt(text, key) {
+  key = parseInt(key) || 3;
+  return text.split('').map(c => String.fromCharCode(c.charCodeAt(0)^key)).join('');
+}
+
+function encryptText() {
+  const method = document.getElementById('enc-method').value;
+  const key    = document.getElementById('enc-key').value;
+  const text   = document.getElementById('enc-input').value;
+  if (!text.trim()) { alert('Please enter text to encrypt!'); return; }
+
+  let result;
+  const labels = { caesar:'CAESAR CIPHER', reverse:'REVERSE CIPHER', ascii:'ASCII SHIFT', xor:'XOR CIPHER' };
+  if (method === 'caesar')  result = caesarEncrypt(text, key);
+  else if (method === 'reverse') result = reverseEncrypt(text);
+  else if (method === 'ascii')   result = asciiEncrypt(text, key);
+  else                           result = xorEncrypt(text, key);
+
+  document.getElementById('enc-result-label').textContent = `METHOD: ${labels[method]}  |  KEY: ${key}`;
+  document.getElementById('enc-result-text').textContent = result;
+  document.getElementById('enc-result').classList.add('show');
+  addHistory(users[loggedIn].username, `Encrypted text using ${labels[method]}`);
+}
+function decryptText() {
+  const method = document.getElementById('dec-method').value;
+  const key    = document.getElementById('dec-key').value;
+  const text   = document.getElementById('dec-input').value;
+  if (!text.trim()) { alert('Please enter text to decrypt!'); return; }
+
+  let result;
+  const labels = { caesar:'CAESAR CIPHER', reverse:'REVERSE CIPHER', ascii:'ASCII SHIFT', xor:'XOR CIPHER' };
+  if (method === 'caesar')  result = caesarDecrypt(text, key);
+  else if (method === 'reverse') result = reverseEncrypt(text);
+  else if (method === 'ascii')   result = asciiDecrypt(text, key);
+  else                           result = xorEncrypt(text, key); // XOR self-inverse
+
+  document.getElementById('dec-result-label').textContent = `METHOD: ${labels[method]}  |  KEY: ${key}`;
+  document.getElementById('dec-result-text').textContent = result;
+  document.getElementById('dec-result').classList.add('show');
+  addHistory(users[loggedIn].username, `Decrypted text using ${labels[method]}`);
+}
+function copyResult(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  });
+}
+
+// ========== FILE LOCK / UNLOCK ==========
+function lockFile() {
+  const filename = document.getElementById('lf-name').value.trim();
+  const pass     = document.getElementById('lf-pass').value.trim();
+  if (!filename) { showAlert('alert-lockfile','error','Enter a file name!'); return; }
+  if (!pass)     { showAlert('alert-lockfile','error','Enter a lock password!'); return; }
+
+  const exists = locked.find(l => l.filename === filename && l.lockedBy === users[loggedIn].username);
+  if (exists) { showAlert('alert-lockfile','error','File already locked by you!'); return; }
+
+  locked.push({ filename, lockedBy: users[loggedIn].username, password: pass });
+  saveAll();
+  addHistory(users[loggedIn].username, `Locked file: ${filename}`);
+  showAlert('alert-lockfile','success',`File "${filename}" locked successfully!`);
+  document.getElementById('lf-name').value = '';
+  document.getElementById('lf-pass').value = '';
+  renderMyLockedFiles();
+}
+function unlockFile() {
+  const filename = document.getElementById('ulf-name').value.trim();
+  const pass     = document.getElementById('ulf-pass').value.trim();
+
+  const idx = locked.findIndex(l =>
+    l.filename === filename &&
+    l.lockedBy === users[loggedIn].username &&
+    l.password === pass
+  );
+  if (idx < 0) {
+    showAlert('alert-unlockfile','error','File not found or wrong password!');
+    addHistory(users[loggedIn].username, `Failed unlock attempt: ${filename}`);
+    return;
+  }
+  locked.splice(idx,1);
+  saveAll();
+  addHistory(users[loggedIn].username, `Unlocked file: ${filename}`);
+  showAlert('alert-unlockfile','success',`File "${filename}" unlocked!`);
+  document.getElementById('ulf-name').value = '';
+  document.getElementById('ulf-pass').value = '';
+}
+function renderMyLockedFiles() {
+  const myFiles = locked.filter(l => l.lockedBy === users[loggedIn].username);
+  const el = document.getElementById('lf-list');
+  if (!myFiles.length) { el.innerHTML = '<p style="color:var(--muted);font-family:monospace;font-size:13px">No locked files.</p>'; return; }
+  el.innerHTML = `<table class="data-table">
+    <tr><th>#</th><th>Filename</th><th>Status</th></tr>
+    ${myFiles.map((f,i)=>`<tr><td>${i+1}</td><td>${f.filename}</td><td><span class="badge badge-locked">🔒 LOCKED</span></td></tr>`).join('')}
+  </table>`;
+}
+function renderAllLockedFiles() {
+  const el = document.getElementById('alf-content');
+  if (!locked.length) { el.innerHTML = '<p style="color:var(--muted);font-family:monospace">No locked files.</p>'; return; }
+  el.innerHTML = `<table class="data-table">
+    <tr><th>#</th><th>Filename</th><th>Locked By</th></tr>
+    ${locked.map((f,i)=>`<tr><td>${i+1}</td><td>${f.filename}</td><td>${f.lockedBy}</td></tr>`).join('')}
+  </table><p style="font-family:monospace;font-size:12px;color:var(--muted);margin-top:12px">Total: ${locked.length}</p>`;
+}
+
+// ========== HISTORY ==========
+function renderMyHistory() {
+  const myHist = history.filter(h => h.user === users[loggedIn].username);
+  const el = document.getElementById('hist-content');
+  if (!myHist.length) { el.innerHTML = '<p style="color:var(--muted);font-family:monospace">No history found.</p>'; return; }
+  el.innerHTML = `<table class="data-table">
+    <tr><th>#</th><th>Time</th><th>Action</th></tr>
+    ${myHist.map((h,i)=>`<tr><td>${i+1}</td><td>${h.time}</td><td>${h.action}</td></tr>`).join('')}
+  </table><p style="font-family:monospace;font-size:12px;color:var(--muted);margin-top:12px">Total: ${myHist.length}</p>`;
+}
+function renderAllHistory() {
+  const el = document.getElementById('ahist-content');
+  if (!history.length) { el.innerHTML = '<p style="color:var(--muted);font-family:monospace">No history found.</p>'; return; }
+  el.innerHTML = `<table class="data-table">
+    <tr><th>#</th><th>User</th><th>Time</th><th>Action</th></tr>
+    ${history.map((h,i)=>`<tr><td>${i+1}</td><td>${h.user}</td><td>${h.time}</td><td>${h.action}</td></tr>`).join('')}
+  </table><p style="font-family:monospace;font-size:12px;color:var(--muted);margin-top:12px">Total: ${history.length}</p>`;
+}
+
+// ========== ADMIN: ALL USERS ==========
+function renderAllUsers() {
+  const el = document.getElementById('au-content');
+  el.innerHTML = `<table class="data-table">
+    <tr><th>#</th><th>Username</th><th>Email</th><th>Role</th></tr>
+    ${users.map((u,i)=>`<tr>
+      <td>${i+1}</td><td>${u.username}</td><td>${u.email}</td>
+      <td><span class="badge ${u.role==='admin'?'badge-admin':'badge-user'}">${u.role.toUpperCase()}</span></td>
+    </tr>`).join('')}
+  </table><p style="font-family:monospace;font-size:12px;color:var(--muted);margin-top:12px">Total Users: ${users.length}</p>`;
+}
+
+// ========== ADMIN: DELETE USER ==========
+let confirmCallback = null;
+function deleteUser() {
+  const target = document.getElementById('du-username').value.trim();
+  if (!target) { showAlert('alert-deleteuser','error','Enter a username!'); return; }
+  if (target === users[loggedIn].username) {
+    showAlert('alert-deleteuser','error','You cannot delete your own admin account!'); return;
+  }
+  const idx = users.findIndex(u => u.username === target);
+  if (idx < 0) { showAlert('alert-deleteuser','error','User not found!'); return; }
+
+  showConfirm(`Delete User: ${target}`, `Are you sure you want to delete "${target}"? This action cannot be undone.`, () => {
+    users.splice(idx, 1);
+    saveAll();
+    addHistory(users[loggedIn].username, `Deleted user: ${target}`);
+    showAlert('alert-deleteuser','success',`User "${target}" deleted.`);
+    document.getElementById('du-username').value = '';
+  });
+}
+
+// ========== CHANGE PASSWORD ==========
+function changePassword() {
+  const oldPass = document.getElementById('cp-old').value.trim();
+  const newPass = document.getElementById('cp-new').value.trim();
+  if (users[loggedIn].password !== oldPass) {
+    showAlert('alert-changepass','error','Current password is wrong!'); return;
+  }
+  if (!isValidPassword(newPass)) {
+    showAlert('alert-changepass','error','New password is too weak!'); return;
+  }
+  users[loggedIn].password = newPass;
+  saveAll();
+  addHistory(users[loggedIn].username, 'Changed password');
+  showAlert('alert-changepass','success','Password changed successfully!');
+  document.getElementById('cp-old').value = '';
+  document.getElementById('cp-new').value = '';
+}
+
+// ========== PROFILE ==========
+function renderProfile() {
+  const u = users[loggedIn];
+  document.getElementById('prof-username').textContent = u.username;
+  document.getElementById('prof-email').textContent = u.email;
+  document.getElementById('prof-role').textContent = u.role.toUpperCase();
+  document.getElementById('prof-secq').textContent = u.secQ;
+  const myLocked = locked.filter(l => l.lockedBy === u.username).length;
+  document.getElementById('prof-locked').textContent = myLocked;
+  const myActions = history.filter(h => h.user === u.username).length;
+  document.getElementById('prof-actions').textContent = myActions;
+}
+
+// ========== ADMIN: CLEAR ALL HISTORY ==========
+function clearAllHistory() {
+  showConfirm('Clear All History', 'Are you sure you want to wipe ALL system history? This cannot be undone.', () => {
+    history = [];
+    saveAll();
+    addHistory(users[loggedIn].username, 'Cleared all history');
+    alert('All history cleared.');
+  });
+}
+
+// ========== CONFIRM MODAL ==========
+function showConfirm(title, msg, callback) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-msg').textContent = msg;
+  document.getElementById('confirm-modal').classList.add('open');
+  confirmCallback = callback;
+}
+function confirmYes() {
+  document.getElementById('confirm-modal').classList.remove('open');
+  if (confirmCallback) confirmCallback();
+  confirmCallback = null;
+}
+function confirmNo() {
+  document.getElementById('confirm-modal').classList.remove('open');
+  confirmCallback = null;
+}
+
+// ========== START ==========
+init();
+</script>
+</body>
+</html>
